@@ -66,6 +66,8 @@ catchments need.
 | `opened_modules` | required | `base` (required), `adaptive_time`, `bifurcation`, `levee`, `reservoir`, `sea_level`, `inflow`, `log` |
 | `simulation_schedule` | `None` | list of model steps from the dataset (`dataset.simulation_schedule`) |
 | `output` | `OutputConfig()` | what to compute and write, see below |
+| `options` | `CaMaOptions()` | physical and numerical constants, such as gravity, the CFL factor and the reservoir release scheme; see [Model options](../reference/variables.md#model-options) |
+| `parameter_changes` | `()` | parameter changes scheduled at given dates, such as a dam entering service; see [reservoir](../reference/variables.md) |
 | `precision` | `"float32"` | floating-point precision of the model |
 | `mixed_precision` | `None` → on for NVIDIA, AMD and Apple GPUs, off elsewhere | store water volumes (river and floodplain storage and other storage variables) in double precision in a 32-bit model, so small changes survive rounding; see [Choosing a backend](../install.md#choosing-a-backend) for Metal |
 | `block_size` | `None` (per-kernel default) | GPU thread-block size override (the script uses 128) |

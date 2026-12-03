@@ -148,7 +148,7 @@
       </article>
       <article class="step" data-fig="network">
         <h3>The river network</h3>
-        <p>Catchment by catchment, water travels down to the sea, from the Amazon and the Congo to the Lena and the Mekong. Optional modules add bifurcation channels in deltas, levees and dam reservoirs.</p>
+        <p>Catchment by catchment, water travels down to the sea, from the Amazon and the Congo to the Lena and the Mekong. Optional modules add bifurcation channels in deltas, levees and dam reservoirs, and a companion model downscales flood depth and inundation duration to high-resolution pixels.</p>
         <a class="more" href="reference/variables/">Modules and variables →</a>
       </article>
     </div>
@@ -205,7 +205,7 @@
     <li><b>Mixed precision</b><span>32-bit arithmetic with water volumes kept in double precision, so small changes survive rounding.</span></li>
     <li><b>Step replay</b><span>The kernels of a model step are recorded once as a CUDA graph and replayed every step.</span></li>
     <li><b>Adaptive time step</b><span>The time step follows the CFL condition of the deepest river, day by day.</span></li>
-    <li><b>Optional physics</b><span>Bifurcation channels, levees and dam reservoirs, each a module you switch on.</span></li>
+    <li><b>Optional physics</b><span>Bifurcation channels, levees and dam reservoirs with two release schemes, each a module you switch on.</span></li>
     <li><b>Checkpoints</b><span>The full model state goes to a file and a run restarts from it.</span></li>
     <li class="hf"><a href="https://github.com/Kshy0/hydroforge"><b>Built on HydroForge</b><span>The framework under CaMa-Flood-GPU: it generates the kernels, splits runs over GPUs and writes the output, for any model declared in Python.</span><em>Explore HydroForge <span aria-hidden="true">→</span></em></a></li>
   </ul>

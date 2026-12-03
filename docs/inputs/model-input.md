@@ -152,7 +152,7 @@ the model then uses the value shown. For the full list by module, see
 | `river_length` | channel length | m | `rivlen.bin` |
 | `river_width` | channel width | m | `rivwth_gwdlr.bin` or `update_river_params.py` |
 | `river_height` | bankfull depth | m | `rivhgt.bin` or `update_river_params.py` |
-| `catchment_elevation` | mean ground elevation | m | `elevtn.bin` |
+| `catchment_elevation` | elevation of the river bank (top of the channel) | m | `elevtn.bin` |
 | `catchment_area` | catchment area | m² | `ctmare.bin` |
 | `downstream_distance` | distance to the next catchment downstream | m | `nxtdst.bin` |
 | `flood_depth_table` | floodplain depth at each flooded-area fraction (one value per flood level) | m | `fldhgt.bin` |
@@ -194,6 +194,7 @@ the model then uses the value shown. For the full list by module, see
 | `reservoir_capacity`, `conservation_volume`, `emergency_volume` | total, conservation and emergency storage | m³ | dam CSV (converted from million m³) |
 | `normal_outflow`, `flood_control_outflow` | normal and flood-control release | m³ s⁻¹ | dam CSV |
 | `reservoir_area` | surface area at normal water level | m² | dam CSV |
+| `reservoir_upstream_area` | drainage area upstream of the dam, used by the `hanazaki_2022` release scheme | m² | `update_dam_params.py` (dam table, converted from km²) |
 | `reservoir_total_inflow` | inflow to the dam, part of the initial state | m³ s⁻¹ | usually absent; see below |
 
 **Map metadata**, written for your reference and ignored by the model: `nx`, `ny`,

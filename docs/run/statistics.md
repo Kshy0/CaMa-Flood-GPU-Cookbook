@@ -164,6 +164,7 @@ Computed from other variables:
 | `total_outflow` | `river_outflow + flood_outflow` | m³ s⁻¹ |
 | `water_surface_elevation` | `river_depth + catchment_elevation − river_height` | m |
 | `flood_area` | `flood_fraction × catchment_area` | m² |
+| `river_velocity` | `river_outflow / (river_width × river_cross_section_depth)` | m s⁻¹ |
 
 Base-module variables (names as in `cmfgpu/modules/base.py`; full list in [Variables](../reference/variables.md)):
 

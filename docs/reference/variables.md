@@ -21,8 +21,8 @@ Pick a module:
     reads the model input file built by `MERITMap` (see
     [River network and parameters](../inputs/model-input.md)).
 
-    Settings: `gravity` = 9.8 m s⁻²; `min_kinematic_slope` = 1.0e-5, the smallest bed
-    slope used for the kinematic wave.
+    Options: `gravity` = 9.8 m s⁻²; `min_kinematic_slope` = 1.0e-5, the smallest bed
+    slope used for the kinematic wave (see [Model options](#model-options)).
 
     === "Saveable"
 
@@ -32,13 +32,14 @@ Pick a module:
         | `flood_outflow` | flow out of the floodplain | m³ s⁻¹ | state |
         | `river_storage` | water volume in the river channel, including any above bankfull | m³ | state |
         | `flood_storage` | water volume on the floodplain | m³ | state |
-        | `river_depth` | water depth in the river | m | state |
-        | `flood_depth` | water depth on the floodplain above bankfull | m | state |
-        | `flood_fraction` | flooded fraction of the catchment area | – | state |
+        | `river_depth` | water depth in the river | m | diagnosed |
+        | `flood_depth` | water depth on the floodplain above bankfull | m | diagnosed |
+        | `flood_fraction` | flooded fraction of the catchment area | – | diagnosed |
         | `river_cross_section_depth` | effective depth in the river-flow equation | m | state |
         | `flood_cross_section_depth` | effective depth in the floodplain-flow equation | m | state |
         | `flood_cross_section_area` | floodplain flow cross-section | m² | state |
         | `total_outflow` | `river_outflow + flood_outflow` | m³ s⁻¹ | derived |
+        | `river_velocity` | mean river velocity: `river_outflow / (river_width × river_cross_section_depth)` | m s⁻¹ | derived |
         | `water_surface_elevation` | `river_depth + catchment_elevation − river_height`, above mean sea level | m | derived |
         | `flood_area` | `flood_fraction × catchment_area` | m² | derived |
         | `total_storage` | river + floodplain (+ levee-protected) storage; computed only when saved | m³ | derived |
@@ -56,7 +57,7 @@ Pick a module:
         | `river_width` | river-channel width | m | parameter |
         | `river_length` | river-channel length | m | parameter |
         | `river_height` | bankfull depth of the river channel | m | parameter |
-        | `catchment_elevation` | mean ground elevation above mean sea level | m | parameter |
+        | `catchment_elevation` | elevation of the river bank (top of the channel) above mean sea level | m | parameter |
         | `catchment_area` | catchment surface area | m² | parameter |
         | `downstream_distance` | distance to the next catchment downstream | m | parameter |
         | `flood_depth_table` | floodplain depth vs. flooded fraction, one value per flood level | m | parameter |
@@ -70,7 +71,7 @@ Pick a module:
         | `runoff` | runoff entering each catchment: `set_inputs(runoff=...)`, required every step | m³ s⁻¹ |
 
     !!! hydroforge "Powered by HydroForge"
-        `total_outflow`, `water_surface_elevation` and `flood_area` are never stored as full arrays: HydroForge compiles their formulas, like your own expressions, into the statistics kernel and evaluates them only at the saved points. `total_storage` is a compile-time switch of the storage kernel: unless you save it, its code is not even compiled.
+        `total_outflow`, `water_surface_elevation`, `flood_area` and `river_velocity` are never stored as full arrays: HydroForge compiles their formulas, like your own expressions, into the statistics kernel and evaluates them only at the saved points. `total_storage` is a compile-time switch of the storage kernel: unless you save it, its code is not even compiled.
 
 === "adaptive_time"
 
@@ -81,8 +82,8 @@ Pick a module:
     `step_advance(num_sub_steps=None)`; without it, give a fixed `num_sub_steps`. It
     adds no input or saveable variables.
 
-    Setting: `adaptive_time_factor` = 0.7 (above 0, at most 1), the safety factor in
-    the time-step formula.
+    Option: `adaptive_time_factor` = 0.7 (above 0, at most 1), the safety factor in
+    the time-step formula (see [Model options](#model-options)).
 
 === "bifurcation"
 
@@ -125,7 +126,7 @@ Pick a module:
         | variable | meaning | unit | kind |
         |---|---|---|---|
         | `protected_storage` | water volume behind the levees | m³ | state |
-        | `protected_depth` | water depth on the protected side, above the river bed | m | state |
+        | `protected_depth` | water depth on the protected side, above the river bed | m | diagnosed |
 
     === "Inputs"
 
@@ -146,6 +147,38 @@ Pick a module:
     `update_dam_params.py`. If `bifurcation` is also open, bifurcation channels that
     touch a dam catchment or the catchment just upstream of it are closed.
 
+    Two release schemes are available through the `reservoir.release_scheme`
+    option (see [Model options](#model-options)):
+
+    - `yamazaki_funato` (default): the CaMa-Flood v4 scheme. The release grows from
+      the normal outflow at the conservation volume, through the adjustment outflow,
+      to the flood-control outflow at the emergency volume; above that the dam
+      passes its inflow, and at least the flood-control outflow.
+    - `hanazaki_2022`: the scheme of Hanazaki et al. (2022). During flood control the
+      dam passes on part of the inflow above its flood-control outflow; the larger
+      its flood storage relative to its upstream drainage area, the smaller that
+      part. It needs `reservoir_upstream_area`, which `update_dam_params.py` writes.
+
+    A dam can enter service during a run: `reservoir_enabled` marks which dams
+    regulate flow, and a scheduled parameter change switches it on at a chosen
+    date. Until then the dam catchment behaves like any other river reach.
+
+    ```python
+    from hydroforge.contracts import ParameterChange
+
+    model = CaMaFlood(
+        ...,
+        parameter_changes=(
+            ParameterChange(
+                variable="reservoir.reservoir_enabled",
+                start=datetime(2005, 1, 1),
+                target_value=True,
+                target_ids=(dam_id,),   # reservoir_id of the new dam
+            ),
+        ),
+    )
+    ```
+
     === "Saveable"
 
         | variable | meaning | unit | kind |
@@ -153,7 +186,7 @@ Pick a module:
         | `reservoir_total_inflow` | inflow to the reservoir from upstream, one value per catchment | m³ s⁻¹ | state |
 
         Without `reservoir_total_inflow` in the input the run is a cold start: each
-        dam starts at its conservation volume. A checkpoint contains it, so a restart
+        dam in service starts at its conservation volume. A checkpoint contains it, so a restart
         keeps the saved dam storage.
 
     === "Inputs"
@@ -168,10 +201,14 @@ Pick a module:
         | `normal_outflow` | normal outflow rate | m³ s⁻¹ | parameter |
         | `flood_control_outflow` | flood-control outflow rate | m³ s⁻¹ | parameter |
         | `reservoir_area` | surface area at normal water level | m² | parameter |
-        | `flood_volume` | (emergency − conservation) / 0.95 | m³ | computed at load |
-        | `adjustment_volume` | conservation + 0.1 × flood volume; regulation starts here | m³ | computed at load |
-        | `effective_normal_outflow` | normal outflow after the Yamazaki & Funato adjustment | m³ s⁻¹ | computed at load |
-        | `adjustment_outflow` | (effective normal + flood-control outflow) / 2 | m³ s⁻¹ | computed at load |
+        | `reservoir_enabled` | whether the dam is in service and regulates flow, default true | – | parameter |
+        | `reservoir_upstream_area` | drainage area upstream of the dam; `hanazaki_2022` only | m² | parameter |
+        | `flood_volume` | (emergency − conservation) / `flood_volume_fraction` (0.95) | m³ | computed at load |
+        | `adjustment_volume` | conservation + `adjustment_volume_fraction` (0.1) × flood volume; regulation starts here; `yamazaki_funato` only | m³ | computed at load |
+        | `effective_normal_outflow` | normal outflow, limited by dry-season supply under `yamazaki_funato` | m³ s⁻¹ | computed at load |
+        | `adjustment_outflow` | (effective normal + flood-control outflow) / 2; `yamazaki_funato` only | m³ s⁻¹ | computed at load |
+        | `normal_volume` | `normal_volume_fraction` (0.5) × conservation volume; `hanazaki_2022` only | m³ | computed at load |
+        | `flood_inflow_share` | share of the inflow above the flood-control outflow passed on during flood control, from flood volume per upstream area; `hanazaki_2022` only | – | computed at load |
 
 </div>
 
@@ -189,6 +226,7 @@ The *kind* column says where a value comes from:
 | kind | where it comes from | in a [checkpoint](../outputs/checkpoint.md)? | saveable? |
 |---|---|---|---|
 | state | input file or checkpoint at the start (missing values start at 0), then evolves | yes, current value | yes |
+| diagnosed | from the storage, at the start and after every sub-step | no | yes |
 | derived | computed on the GPU during the run | no | yes |
 | network | ids and links in the input file | yes | no |
 | parameter | input file; some have a default | yes | yes, but constant |
@@ -200,6 +238,41 @@ extra `levels` dimension when saved. Internal helpers (index lists, masks such a
 `is_reservoir`, step counters, scratch buffers) are built automatically and are not
 listed.
 
-Scalar settings, such as `gravity`, are read from the model input like any other
-value. Each section gives the default; override one with
-`input_proxy.updated(values={"adaptive_time_factor": 0.5})`.
+## Model options
+
+Physical and numerical constants are model options, fixed when the model is
+built. Pass them as `CaMaFlood(options=CaMaOptions(...))`; anything you leave out
+keeps its default:
+
+```python
+from cmfgpu.config import CaMaOptions, ReservoirOptions
+
+options = CaMaOptions(
+    adaptive_time_factor=0.5,
+    reservoir=ReservoirOptions(release_scheme="hanazaki_2022"),
+)
+model = CaMaFlood(..., options=options)
+```
+
+| option | default | meaning |
+|---|---|---|
+| `gravity` | 9.8 | gravitational acceleration, m s⁻² |
+| `min_kinematic_slope` | 1.0e-5 | smallest bed slope used for the kinematic wave |
+| `adaptive_time_factor` | 0.7 | CFL safety factor of the adaptive time step (above 0, at most 1) |
+
+Reservoir options, `CaMaOptions(reservoir=ReservoirOptions(...))`:
+
+| option | default | scheme | meaning |
+|---|---|---|---|
+| `release_scheme` | `yamazaki_funato` | – | `yamazaki_funato` or `hanazaki_2022` |
+| `flood_volume_fraction` | 0.95 | both | emergency minus conservation volume, as a fraction of the flood pool |
+| `adjustment_volume_fraction` | 0.1 | `yamazaki_funato` | adjustment volume above conservation, as a fraction of the flood pool |
+| `dry_storage_fraction` | 0.7 | `yamazaki_funato` | share of the conservation storage available in the dry season |
+| `dry_inflow_fraction` | 0.25 | `yamazaki_funato` | share of the annual inflow available in the dry season |
+| `dry_season_days` | 180 | `yamazaki_funato` | length of the dry season, days |
+| `normal_outflow_factor` | 1.5 | `yamazaki_funato` | multiplier of the storage-limited normal outflow |
+| `release_exponent` | 0.1 | `yamazaki_funato` | exponent of the release in the flood-control regime |
+| `normal_volume_fraction` | 0.5 | `hanazaki_2022` | normal volume as a fraction of the conservation volume |
+| `flood_storage_depth` | 0.2 | `hanazaki_2022` | flood storage per upstream drainage area from which the dam holds back all inflow above the flood-control outflow, m |
+
+The options in effect are written to `model_manifest.json` with every run.

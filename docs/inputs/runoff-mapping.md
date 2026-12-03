@@ -90,13 +90,15 @@ For this pair a catchment draws on 1 to 7 grid cells, 1.79 on average. To load t
 matrix:
 
 ```python
-import numpy as np, scipy.sparse as sp
+import numpy as np, torch
 
 z = np.load("runoff_mapping_bin.npz")
 z.files
-W = sp.csr_matrix(
-    (z["sparse_data"], z["sparse_indices"], z["sparse_indptr"]),
-    shape=tuple(z["matrix_shape"]),
+W = torch.sparse_csr_tensor(
+    torch.from_numpy(z["sparse_indptr"]),
+    torch.from_numpy(z["sparse_indices"]),
+    torch.from_numpy(z["sparse_data"]),
+    size=tuple(int(n) for n in z["matrix_shape"]),
 )
 ```
 

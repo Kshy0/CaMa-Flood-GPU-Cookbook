@@ -130,7 +130,7 @@ Examples:
 === "NVIDIA"
 
     ```bash
-    pip install torch --index-url https://download.pytorch.org/whl/cu132
+    pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cu134
     ```
 
 === "AMD"

@@ -37,14 +37,17 @@ one checkpoint file, whatever the number of GPUs.
 A checkpoint has the same structure as the model input file: the river network,
 parameters and state variables of the switched-on modules (see
 [Model variables](../reference/variables.md) for these categories). State
-variables hold their **current** values: river and floodplain storage and depth,
-outflows, bifurcation flows, reservoir inflow, and so on.
+variables hold their **current** values: river and floodplain storage, outflows,
+bifurcation flows, reservoir inflow, and so on. Water depths and the flooded
+fraction are not stored; as in CaMa-Flood, they follow from the storage and are
+diagnosed again when the run restarts.
 
 | content | saved? |
 |---|---|
 | river network (`downstream_id`, `catchment_basin_id`, …) | yes |
 | parameters (`river_width`, `flood_depth_table`, …) | yes |
-| state (`river_storage`, `river_depth`, `flood_outflow`, …) | yes, with current values |
+| state (`river_storage`, `flood_storage`, `flood_outflow`, …) | yes, with current values |
+| water depths and flooded fraction (`river_depth`, `flood_depth`, `flood_fraction`, `protected_depth`) | no; diagnosed from the storage when loaded |
 | variables computed from others (`total_outflow`, `water_surface_elevation`, …) | no; recomputed when loaded |
 | runoff and other forcing | no |
 | partly accumulated statistics | no |
